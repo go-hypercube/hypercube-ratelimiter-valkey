@@ -4,11 +4,12 @@ package valkey
 import (
 	"context"
 	"fmt"
+	"strconv"
+	"time"
+
 	rl "github.com/go-hypercube/go-hypercube/ratelimiter"
 	"github.com/go-hypercube/go-hypercube/ratelimiter/engine"
 	"github.com/valkey-io/valkey-go"
-	"strconv"
-	"time"
 )
 
 // Limiter borrows a client; the caller owns its lifecycle.
@@ -78,6 +79,7 @@ func (l *Limiter) read(ctx context.Context, key string) (string, int64, error) {
 	now, e := engine.ParseTime(sec, us)
 	return raw, now, e
 }
+
 func (l *Limiter) commit(ctx context.Context, key, old, next string, expires int64) (bool, error) {
 	n, e := l.client.Do(ctx, l.client.B().Eval().Script(engine.CommitScript).Numkeys(1).Key(key).Arg(old, next, strconv.FormatInt(expires, 10)).Build()).ToInt64()
 	return n == 1, e
